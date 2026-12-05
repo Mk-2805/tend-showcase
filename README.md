@@ -2,9 +2,7 @@
 
 **A shared care journal for brothers and sisters looking after a parent.**
 
-Families usually run a parent's care through a group chat, and the important things get lost: who gave the tablets, when the appointment is, how Mum seemed this week. The care apps that exist are built for care agencies and feel clinical. Tend gives the family one calm, shared timeline instead.
-
-> **Source code is private.** This is an early-stage product. If you're hiring and want to look at the code, [contact me](https://github.com/Mk-2805) and I'll give you read access.
+> **Source code is private.** This repo shows the product: the problem, the decisions behind it and the full [product spec](docs/product-spec.md) I work from. If you're hiring and want to see the code too, [get in touch](https://github.com/Mk-2805) and I'll give you read access.
 
 <p>
   <img src="screenshots/01-home.png" width="260" alt="Home: the next dose to give, and the family's journal for today">
@@ -12,24 +10,46 @@ Families usually run a parent's care through a group chat, and the important thi
   <img src="screenshots/06-synced.png" width="260" alt="A sibling's visit appears on another phone by itself">
 </p>
 
-## At a glance
+## The problem
 
-| | |
-|---|---|
-| **Phone app** | React Native with Expo, in TypeScript, for iPhone and Android from one codebase |
-| **API** | Hono on Node, with a SQLite database |
-| **Shared code** | One package with the data model and every rule (double-dose check, timeline, 30-day patterns), used by both the app and the server |
-| **Tests** | 32 tests across the shared rules and the API |
-| **Status** | Working app with email sign-in, invites and a shared journal, tested end to end in the iPhone simulator with three accounts. Not yet released: real email sending and hosting come next. |
+Families run a parent's care through a group chat. "I gave the 8am tablets" and "the GP moved the appointment to Thursday" scroll away under photos and "ok"s. Nobody can answer "has she had her tablets today?" without asking. A worrying pattern, like three confused days in a week, is invisible because the notes are spread across a fortnight of chat.
 
-## What it does
+The care apps that exist are built for care agencies: shift rotas, compliance and care-plan forms. They read like a hospital chart.
 
-- **Today at a glance:** the next dose to give, with one tap to mark it given, and the family's journal by day.
-- **Nobody doubles a dose:** if someone already gave a dose, Tend says who and when before anyone logs another.
-- **Notes with tags:** "Confused", "Poor sleep", "Good day" and more, plus a way to flag a worrying moment.
-- **Spot changes early:** the last 30 days show how many days each tag came up, week by week, so the family can give the GP dates, not guesses.
-- **"I'm with Mum":** log a visit in one tap and see which days nobody visited.
-- **Family, not admin:** sign in with an email link (no password), invite siblings with a link pasted into the existing group chat, and see everyone's entries under their names.
+**Who it's for:** a parent's care circle, usually 2 to 5 people. The sibling who lives nearby needs to log things in seconds. The one far away needs to know how Mum is without phoning three people. A neighbour or grandchild might add a visit but shouldn't touch medicines.
+
+**What it is not:** a medical device. It never gives dosage advice and doesn't replace the GP or the pharmacy.
+
+## What success looks like
+
+| Moment | Target |
+| --- | --- |
+| Joining | A sibling goes from tapping the invite in the group chat to seeing Mum's journal in under 2 minutes, with no password |
+| Opening the app | Anyone knows what happened today and what's next in under 10 seconds |
+| Medicines | Nobody gives a dose twice or misses one because they didn't know |
+| No signal at Mum's | Anything logged offline reaches the family once the phone is back online, and never twice |
+
+**Not tested with families yet.** The biggest risk is getting the *whole* family to switch: if one sibling keeps posting in the group chat, the journal has gaps. That's the first thing to learn.
+
+## What I built, and what I left out
+
+**Built:** a four-page welcome; sign-in by email link; setting up Mum's journal; inviting family; joining from an invite; the home screen with the next dose and the journal by day; notes with tags; medicines with the double-dose check; logging a visit; a 30-day view; and a shared journal that syncs between phones and works offline.
+
+**Left out of the first version, on purpose:**
+
+- **Appointments and the one-page summary for the GP.** Both are designed; they come next, after the daily logging is right.
+- **Missed-dose reminders.** Who should get them (everyone, or whoever is "on duty") is still an open decision.
+- **The Helper role.** Everyone who joins is Family for now, though the server already blocks helpers from changing medicines.
+
+## Key decisions
+
+- **Phone first, iPhone and Android together.** Most logging happens at the parent's house, and families usually have a mix of phones, so one Expo codebase covers both.
+- **Email links, not passwords.** Many of the people using this are busy, stressed and not technical. A link works the same on every phone, with a 6-digit code for when the email is read on another device.
+- **Meet the family where they already are.** The invite is a ready-made message to paste into the existing group chat, not a form to fill in.
+- **Stop the double dose before it happens.** If someone already gave a dose, Tend says who and when before anyone can log another.
+- **Counts, not diagnoses.** The 30-day view counts the days each tag came up, so the family can give the GP dates, not guesses. It never interprets them or gives medical advice.
+- **Private by design.** The family sees your name, never your email. Health notes are "special category" data under UK GDPR, so consent, storage and deletion are designed in from the start.
+- **No made-up proof.** The website landing page I designed shows no testimonials or user numbers, because there are no users yet. Anything that depends on an open decision, like pricing, is a bracketed placeholder.
 
 <p>
   <img src="screenshots/02-welcome.png" width="200" alt="Welcome page: Look after Mum together">
@@ -38,24 +58,38 @@ Families usually run a parent's care through a group chat, and the important thi
   <img src="screenshots/08-visit.png" width="200" alt="I'm with Mum: log a visit, see the week's visits">
 </p>
 
-## How it's built
+## Results so far
 
-- **One set of rules, used twice.** Every change ("Sara gave Amlodipine at 8:05am") goes through the same function on the phone and on the server, so they can't disagree about what's allowed.
-- **Works offline.** Changes show on your phone at once and wait in a queue until there's signal. Each has its own id, so a retry is never counted twice. In testing, a note written while the server was down arrived seven seconds after it came back.
-- **Private by design.** The family sees your name, never your email. Sign-in links, codes, sessions and invites are stored only as hashes. Sign-in links work once, for 15 minutes, with limits on wrong guesses and repeat requests.
-- **Nothing lost.** A journal started on the phone before accounts existed is uploaded to your account the first time you sign in.
-
-## Product decisions
-
-- **Phone first.** Most logging happens at the parent's house, so Tend is a phone app. Expo means families with a mix of iPhones and Android phones are all covered.
-- **Email links, not passwords.** Many of the people using this are busy, stressed and not technical. A link works the same on every phone.
-- **Counts, not diagnoses.** The 30-day view counts what the family wrote down. It never interprets it or gives medical advice.
+- **Tested end to end** in the iPhone simulator with three accounts (Sara, Imran and Jo looking after Mum).
+- **A sibling's visit appeared on another phone within 25 seconds** without touching it.
+- **A note written while the server was down arrived 7 seconds after it came back.**
+- **32 automated tests** across the shared rules and the server.
 
 ## Design
 
-I explored three full directions for the app (Kitchen Noticeboard, Calm Journal and Family Thread, seven screens each) and built a fourth that mixes the best of two: **Calm Journal's** quiet look with **Family Thread's** chat-like quick logging and paste-ready invites. The first-run welcome follows the same pattern as my DishDate app: four short pages that sell the app, ending with the notifications question.
+I explored three full directions, seven screens each: Kitchen Noticeboard, Calm Journal and Family Thread. Then I built a fourth that takes the best of two: **Calm Journal's** quiet look with **Family Thread's** chat-like quick logging and paste-ready invites. The 30-day view uses Family Thread's weekly bars, because they make tags easy to compare. The first-run welcome follows the same pattern as my DishDate app: four short pages that sell the app, ending with the notifications question.
 
 <img src="screenshots/07-sign-in.png" width="200" alt="Sign in with an email link">
+
+## Open questions and what's next
+
+1. **Release:** choose an email provider and host the server, so invites and sign-in work outside the developer's machine.
+2. **Appointments** and the **summary for the GP**.
+3. **Try it on real phones,** including Android.
+
+**Decisions still open**
+
+- [ ] Missed-dose reminders: everyone, or only whoever is "on duty" that day.
+- [ ] Money: free, or free for one parent with a paid tier for extras.
+- [ ] How the parent is involved. The notes are about them, often without them seeing, which needs a clear answer before launch.
+
+## How it's built
+
+- **Phone app:** React Native with Expo, in TypeScript.
+- **API:** Hono on Node, with a SQLite database.
+- **One set of rules, used twice.** Every change ("Sara gave Amlodipine at 8:05am") goes through the same function on the phone and on the server, so they can't disagree about what's allowed.
+- **Offline queue.** Changes show at once and wait until there's signal. Each has its own id, so a retry is never counted twice.
+- **Sign-in links, codes, sessions and invites are stored only as hashes.** Links work once, for 15 minutes, with limits on wrong guesses and repeat requests.
 
 ---
 
